@@ -2,6 +2,7 @@ name: Grow the bank
 
 # Weekly: Claude writes new prompts and more answers for existing ones, fact-checks them,
 # and tiers rarity by Wikipedia pageviews. Opens a pull request with the same review window.
+# The weekly run does nothing while drill.config.json says "dormant": true; a manual run always grows.
 on:
   schedule:
     - cron: '41 3 * * 1' # Mondays, 03:41 UTC
@@ -58,7 +59,8 @@ jobs:
           WIKIMEDIA_USER_AGENT: ${{ vars.WIKIMEDIA_USER_AGENT }}
           PROPOSE: ${{ inputs.propose }}
           EXPAND: ${{ inputs.expand }}
-        run: node scripts/grow-bank.mjs ${PROPOSE:+--propose "$PROPOSE"} ${EXPAND:+--expand "$EXPAND"} --body "$RUNNER_TEMP/pr.md"
+          SKIP_DORMANT: ${{ github.event_name == 'schedule' && 'true' || '' }}
+        run: node scripts/grow-bank.mjs ${SKIP_DORMANT:+--skip-dormant} ${PROPOSE:+--propose "$PROPOSE"} ${EXPAND:+--expand "$EXPAND"} --body "$RUNNER_TEMP/pr.md"
 
       - name: Test
         if: steps.grow.outputs.changed == 'true'

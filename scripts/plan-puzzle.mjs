@@ -4,7 +4,7 @@
 //   node scripts/plan-puzzle.mjs --date 2026-12-01
 //   node scripts/plan-puzzle.mjs --date 2026-12-01 --reroll     replace all six prompts
 //   node scripts/plan-puzzle.mjs --date 2026-12-01 --swap 3     replace prompt 3
-//   options: --generate (add new prompts with Claude when the fresh pool is low)
+//   options: --generate (add new prompts with Claude when the fresh pool is low; never while dormant)
 //            --skip-existing (do nothing if that date already has a puzzle, published or pending)
 //            --body pr.md  --no-pending  --seed X  --dry-run
 import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
@@ -36,8 +36,11 @@ const usage = usageFrom(history);
 const freshCount = () => bank.filter((p) => gapFor(usage, p.id, date) > config.noRepeatDays).length;
 
 // Grow the bank first when there aren't enough unused prompts for a month without repeats.
+// While dormant (drill.config.json), never: the planner cycles the bank it has.
 let generated = null;
-if (args.generate && freshCount() < config.minFreshPrompts) {
+if (args.generate && config.dormant) {
+  console.log(`Code Drill is dormant, so no new prompts are written. Planning from the ${bank.length} prompts in the bank (${freshCount()} unused within ${config.noRepeatDays} days).`);
+} else if (args.generate && freshCount() < config.minFreshPrompts) {
   const { hasClaudeCredentials } = await import('./lib/claude.mjs');
   if (!hasClaudeCredentials()) {
     console.warn(`Only ${freshCount()} fresh prompts and no Claude credentials; planning without new prompts.`);
@@ -79,7 +82,7 @@ if (!args['dry-run']) savePuzzle(puzzle);
 const body = puzzleBody({ puzzle, warnings, fresh, history, generated, config, now, change: args.reroll ? 'reroll' : args.swap ? `swap ${args.swap}` : null });
 if (args.body) writeFileSync(args.body, body);
 const title = `Puzzle #${puzzle.number} for ${longDate(date)}`;
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `date=${date}\nnumber=${puzzle.number}\ntitle=${title}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `date=${date}\nnumber=${puzzle.number}\ntitle=${title}\ndormant=${Boolean(config.dormant)}\n`);
 console.log(`${title}\n${puzzle.prompts.map((p, i) => `  ${i + 1}. ${p.q}`).join('\n')}\n  R. ${puzzle.prompts.find((p) => p.id === puzzle.root.id).traps[0].q}`);
 for (const w of warnings) console.warn(`warning: ${w}`);
 

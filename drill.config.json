@@ -1,4 +1,5 @@
 {
+  "dormant": true,
   "lookaheadDays": 2,
   "approvalHours": 24,
   "noRepeatDays": 30,

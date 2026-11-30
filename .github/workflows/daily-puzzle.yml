@@ -2,6 +2,8 @@ name: Daily puzzle
 
 # Plans the puzzle two days out and opens a pull request for review.
 # The puzzle-review workflow merges it after 24 hours unless someone leaves feedback.
+# While drill.config.json says "dormant": true, it plans from the existing bank without Claude
+# and commits the puzzle straight to the branch it ran on (main), with no pull request.
 on:
   schedule:
     - cron: '17 0 * * *' # 00:17 UTC, so even UTC+14 has a reviewed puzzle well before its day starts
@@ -56,8 +58,19 @@ jobs:
         if: steps.plan.outputs.skipped != 'true'
         run: npm test
 
+      - name: Commit the puzzle (dormant)
+        if: steps.plan.outputs.skipped != 'true' && steps.plan.outputs.dormant == 'true'
+        env:
+          TITLE: ${{ steps.plan.outputs.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add puzzles
+          git commit -m "$TITLE" -m "Planned from the existing bank while Code Drill is dormant (drill.config.json)."
+          git push origin "HEAD:$GITHUB_REF_NAME" || { git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; }
+
       - name: Open the pull request
-        if: steps.plan.outputs.skipped != 'true'
+        if: steps.plan.outputs.skipped != 'true' && steps.plan.outputs.dormant != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           DATE: ${{ steps.plan.outputs.date }}
