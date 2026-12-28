@@ -29,7 +29,7 @@ test('every prompt is well formed', () => {
     for (const a of p.answers) {
       assert.ok(Number.isInteger(a.t) && a.t >= 0 && a.t <= 5, `${p.id}/${a.n}: bad tier ${a.t}`);
       assert.ok(a.l.length <= 220, `${p.id}/${a.n}: lore too long (${a.l.length})`);
-      assert.ok(!/lorem|todo|tbd/i.test(a.l), `${p.id}/${a.n}: placeholder lore`);
+      assert.ok(!/lorem|\btodo\b|\btbd\b/i.test(a.l), `${p.id}/${a.n}: placeholder lore`);
     }
   }
 });
