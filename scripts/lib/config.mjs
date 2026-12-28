@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ROOT_DIR } from './bank.mjs';
 
 export const CONFIG_DEFAULTS = {
+  dormant: false,
   lookaheadDays: 2,
   approvalHours: 24,
   noRepeatDays: 30,
@@ -14,7 +15,7 @@ export const CONFIG_DEFAULTS = {
   growth: { proposePrompts: 8, expandPrompts: 6, answersPerNewPrompt: 120, answersPerExpansion: 60, autoApprove: true },
 };
 
-export function loadConfig(file = join(ROOT_DIR, 'drill.config.json')) {
+export function loadConfig(file = process.env.DRILL_CONFIG || join(ROOT_DIR, 'drill.config.json')) {
   const user = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   return { ...CONFIG_DEFAULTS, ...user, growth: { ...CONFIG_DEFAULTS.growth, ...(user.growth ?? {}) } };
 }
